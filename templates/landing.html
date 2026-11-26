@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Brigi+ Chat · La communauté qui avance{% endblock %}
+{% block body_class %}landing-page{% endblock %}
+{% block public_content %}
+<header class="public-topbar"><a href="{% url 'landing' %}" class="brand-lockup"><span class="brand-mark"><img src="{{ brand_logo }}" alt="Logo DG Club"></span><span><strong>Brigi<span>+</span></strong><small>CHAT</small></span></a><div class="public-actions"><a href="{% url 'login' %}" class="text-link">Se connecter</a><a href="{% url 'register' %}" class="button button-primary button-small">Rejoindre</a></div></header>
+<main class="landing-main">
+  <section class="hero-section">
+    <div class="hero-copy">
+      <div class="eyebrow"><span class="pulse"></span> LA COMMUNAUTÉ QUI AVANCE ENSEMBLE</div>
+      <h1>Vos détours<br><em>ont du sens.</em></h1>
+      <p class="hero-lead">Un espace pour partager les idées, les réussites et les leçons qui font grandir. Parce que l'échec est aussi une bénédiction.</p>
+      <div class="hero-actions"><a href="{% url 'register' %}" class="button button-primary">Créer mon espace <span>→</span></a><a href="{% url 'login' %}" class="button button-ghost">J'ai déjà un compte</a></div>
+      <div class="social-proof"><div class="avatar-stack"><img src="{% static 'images/avatar-neutral.svg' %}" alt=""><img src="{% static 'images/avatar-neutral.svg' %}" alt=""><img src="{% static 'images/avatar-neutral.svg' %}" alt=""><span>+</span></div><p><strong>Une communauté bienveillante</strong><br><span>pour apprendre ensemble</span></p></div>
+    </div>
+    <div class="hero-visual">
+      <div class="halo"></div><div class="phone-frame">
+        <div class="phone-notch"></div><div class="phone-top"><span>9:41</span><span>● ◒ ▪</span></div>
+        <div class="phone-brand"><span class="mini-logo"><img src="{{ brand_logo }}" alt=""></span><div><strong>Brigi<span>+</span></strong><small>Pour toi</small></div><span class="phone-more">•••</span></div>
+        <div class="phone-tabs"><span class="selected">Pour toi</span><span>Abonnements</span></div>
+        <div class="phone-post"><div class="mini-user"><img src="{% static 'images/avatar-neutral.svg' %}" alt=""><div><strong>Avenir collectif</strong><small>Il y a 12 min</small></div><span>•••</span></div><p>« Les détours ne sont pas des erreurs. Ils nous apprennent à regarder autrement. »</p><div class="mini-post-actions"><span class="hot">♥ 10</span><span>♡ 24</span><span>↗</span></div></div>
+        <div class="phone-post muted-post"><div class="mini-user"><img src="{% static 'images/avatar-neutral.svg' %}" alt=""><div><strong>@demo</strong><small>Il y a 28 min</small></div></div><p>Chaque étape compte.</p></div>
+        <div class="phone-nav"><span class="active">⌂</span><span>◌</span><b>＋</b><span>♡</span><span>◯</span></div>
+      </div>
+      <div class="floating-stat stat-one"><strong>10</strong><span>likes</span><b>♥</b></div><div class="floating-stat stat-two"><span class="stat-dot"></span><span>Présents maintenant</span></div>
+    </div>
+  </section>
+  <section class="feature-row"><div><span class="feature-number">01</span><h3>Partager</h3><p>Une idée, un apprentissage, une étape.</p></div><div><span class="feature-number">02</span><h3>Échanger</h3><p>Des conversations qui donnent de l'élan.</p></div><div><span class="feature-number">03</span><h3>Avancer</h3><p>Une communauté qui célèbre le chemin.</p></div></section>
+</main>
+<footer class="public-footer"><span>BRIGI+ CHAT</span><span>{{ brand_slogan }}</span><span>DG CLUB · 2026</span></footer>
+{% endblock %}

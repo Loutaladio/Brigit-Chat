@@ -1,0 +1,5 @@
+{% if messages %}
+<div class="toast-stack" aria-live="polite">
+  {% for message in messages %}<div class="toast toast-{{ message.tags }}"><span class="toast-bullet"></span>{{ message }}</div>{% endfor %}
+</div>
+{% endif %}

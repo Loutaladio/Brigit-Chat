@@ -1,0 +1,59 @@
+{% load static %}
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07111f">
+  <meta name="description" content="Brigi+ Chat — L'échec est aussi une bénédiction.">
+  <link rel="manifest" href="{% static 'manifest.json' %}">
+  <link rel="icon" type="image/png" href="{% static 'images/icon-192.png' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <title>{% block title %}{{ brand_name }}{% endblock %}</title>
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  {% if user.is_authenticated %}
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Navigation principale">
+      <a href="{% url 'feed' %}" class="brand-lockup">
+        <span class="brand-mark"><img src="{{ brand_logo }}" alt="Logo DG Club"></span>
+        <span><strong>Brigi<span>+</span></strong><small>CHAT</small></span>
+      </a>
+      <div class="sidebar-user">
+        <img class="avatar avatar-md" src="{{ user.profile.avatar_url }}" alt="Photo de profil de @{{ user.username }}">
+        <div><strong>@{{ user.username }}</strong><span>En ligne maintenant</span></div>
+        <i class="online-dot"></i>
+      </div>
+      <nav class="main-nav">
+        <a href="{% url 'feed' %}" class="nav-item {% if request.resolver_match.url_name == 'feed' %}active{% endif %}"><span class="nav-icon">⌂</span><span>Fil d'actualité</span></a>
+        <a href="{% url 'post_create' %}" class="nav-item {% if request.resolver_match.url_name == 'post_create' %}active{% endif %}"><span class="nav-icon">＋</span><span>Nouvelle publication</span></a>
+        <a href="{% url 'profile' %}" class="nav-item {% if request.resolver_match.url_name == 'profile' %}active{% endif %}"><span class="nav-icon">◯</span><span>Mon profil</span></a>
+        <a href="{% url 'profile_edit' %}" class="nav-item {% if request.resolver_match.url_name == 'profile_edit' %}active{% endif %}"><span class="nav-icon">✦</span><span>Personnaliser</span></a>
+      </nav>
+      <div class="sidebar-quote"><span class="quote-line"></span><p>{{ brand_slogan }}</p><small>DG CLUB · COMMUNAUTÉ</small></div>
+      <form method="post" action="{% url 'logout' %}" class="logout-form">{% csrf_token %}<button class="nav-item nav-logout" type="submit"><span class="nav-icon">↗</span><span>Se déconnecter</span></button></form>
+    </aside>
+    <div class="mobile-topbar">
+      <a href="{% url 'feed' %}" class="brand-lockup compact"><span class="brand-mark"><img src="{{ brand_logo }}" alt="Logo DG Club"></span><span><strong>Brigi<span>+</span></strong><small>CHAT</small></span></a>
+      <a href="{% url 'profile' %}" aria-label="Ouvrir mon profil"><img class="avatar avatar-sm" src="{{ user.profile.avatar_url }}" alt="Mon profil"></a>
+    </div>
+    <main class="main-content">{% include 'partials/messages.html' %}{% block content %}{% endblock %}</main>
+    <nav class="bottom-nav" aria-label="Navigation mobile">
+      <a href="{% url 'feed' %}" class="bottom-item {% if request.resolver_match.url_name == 'feed' %}active{% endif %}"><span>⌂</span><small>Accueil</small></a>
+      <a href="{% url 'profile' %}" class="bottom-item {% if request.resolver_match.url_name == 'profile' %}active{% endif %}"><span>◯</span><small>Profil</small></a>
+      <a href="{% url 'post_create' %}" class="bottom-create" aria-label="Créer une publication">＋</a>
+      <a href="{% url 'feed' %}#tendances" class="bottom-item"><span>✦</span><small>Tendances</small></a>
+      <form method="post" action="{% url 'logout' %}" class="bottom-logout">{% csrf_token %}<button class="bottom-item" type="submit"><span>↗</span><small>Quitter</small></button></form>
+    </nav>
+  </div>
+  {% else %}
+    {% include 'partials/messages.html' %}
+    {% block public_content %}{% endblock %}
+  {% endif %}
+  <script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>
