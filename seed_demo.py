@@ -40,6 +40,10 @@ post, _ = Post.objects.get_or_create(
     author=demo,
     content="Chaque détour peut devenir une direction. Merci à la communauté Brigi+ Chat pour ces échanges.",
 )
+# Le seed est destiné à préparer une soutenance reproductible : on remet
+# volontairement cette publication dans son état pédagogique initial.
+Like.objects.filter(post=post).delete()
+post.comments.all().delete()
 for user in [avenir, *seed_likers]:
     Like.objects.get_or_create(user=user, post=post)
 
