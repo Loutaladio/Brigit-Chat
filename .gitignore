@@ -5,3 +5,4 @@ __pycache__/
 staticfiles/
 media/avatars/
 db.sqlite3
+media/posts/

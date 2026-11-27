@@ -18,6 +18,22 @@ class User(AbstractUser):
     email = models.EmailField("adresse e-mail", unique=True)
 
 
+class Follow(models.Model):
+    """Relation persistante : un membre suit les publications d'un autre."""
+
+    follower = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="following_links")
+    following = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="follower_links")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["follower", "following"], name="unique_follow_relation")]
+        ordering = ["-created_at"]
+
+    def clean(self):
+        if self.follower_id == self.following_id:
+            raise ValidationError("Un compte ne peut pas se suivre lui-même.")
+
+
 class Profile(models.Model):
     """Informations publiques complémentaires et avatar de l'utilisateur."""
 
@@ -40,10 +56,11 @@ class Profile(models.Model):
 
 
 class Post(models.Model):
-    """Publication textuelle affichée dans le fil, de la plus récente à la plus ancienne."""
+    """Article/publication avec texte obligatoire et illustration optionnelle."""
 
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="posts")
     content = models.TextField("contenu")
+    illustration = models.ImageField("image d'illustration", upload_to="posts/", blank=True, null=True)
     created_at = models.DateTimeField("publiée le", default=timezone.now, db_index=True)
     updated_at = models.DateTimeField("modifiée le", auto_now=True)
 
@@ -119,3 +136,54 @@ class Comment(models.Model):
 
     def __str__(self) -> str:
         return f"Commentaire de @{self.author.username} sur #{self.post_id}"
+
+
+class Conversation(models.Model):
+    """Espace privé partagé par au moins deux membres."""
+
+    participants = models.ManyToManyField(settings.AUTH_USER_MODEL, through="ConversationMember", related_name="conversations")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True, db_index=True)
+
+    class Meta:
+        ordering = ["-updated_at", "-pk"]
+
+    def __str__(self) -> str:
+        names = ", ".join(f"@{user.username}" for user in self.participants.all()[:3])
+        return f"Discussion {self.pk} — {names}"
+
+    def other_participant(self, user):
+        """Renvoie le contact principal dans une conversation privée."""
+        return self.participants.exclude(pk=user.pk).first()
+
+
+class ConversationMember(models.Model):
+    """Métadonnées par membre, notamment le dernier message lu."""
+
+    conversation = models.ForeignKey(Conversation, on_delete=models.CASCADE, related_name="memberships")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="conversation_memberships")
+    last_read_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["conversation", "user"], name="unique_conversation_member")]
+
+
+class Message(models.Model):
+    """Message texte d'une conversation privée."""
+
+    conversation = models.ForeignKey(Conversation, on_delete=models.CASCADE, related_name="messages")
+    sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="sent_messages")
+    body = models.TextField("message", blank=True)
+    attachment = models.FileField("fichier joint", upload_to="messages/", blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+
+    def clean(self):
+        if not self.body.strip() and not self.attachment:
+            raise ValidationError("Un message doit contenir du texte ou une pièce jointe.")
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)

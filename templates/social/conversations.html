@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% load static humanize %}
+{% block title %}Discussions · {{ brand_name }}{% endblock %}
+{% block content %}
+<div class="chat-page" data-chat-page {% if active_conversation %}data-conversation-id="{{ active_conversation.pk }}" data-last-message-id="{{ last_message_id }}"{% endif %}>
+  <header class="chat-page-head"><div><span class="eyebrow">BRIGI+ CHAT</span><h1>Vos échanges</h1><p>Partagez une idée, une image ou un moment avec la communauté.</p></div><a class="button button-primary" href="{% url 'feed' %}">Retour au fil <span>→</span></a></header>
+  <div class="chat-workspace">
+    <aside class="chat-inbox">
+      <form class="chat-search" method="get"><span>⌕</span><input name="q" value="{{ search_query }}" placeholder="Rechercher un membre…" aria-label="Rechercher un membre"><button type="submit">Chercher</button></form>
+      {% if search_query %}<div class="member-results"><span class="eyebrow">MEMBRES DISPONIBLES</span>{% for member in members %}<a class="member-result" href="{% url 'conversation_with_user' member.username %}"><img class="avatar avatar-sm" src="{{ member.profile.avatar_url }}" alt=""><span><strong>@{{ member.username }}</strong><small>{{ member.profile.bio|default:'Disponible pour échanger' }}</small></span><b>→</b></a>{% empty %}<p class="chat-empty-copy">Aucun membre trouvé.</p>{% endfor %}</div>{% endif %}
+      <div class="chat-inbox-title"><span class="eyebrow">DISCUSSIONS RÉCENTES</span><a href="{% url 'feed' %}">Articles</a></div>
+      <div class="chat-list">{% for membership in memberships %}{% with last=membership.conversation.messages.last %}<a class="chat-list-item {% if active_conversation.pk == membership.conversation_id %}active{% endif %}" href="?conversation={{ membership.conversation_id }}"><img class="avatar avatar-md" src="{{ membership.contact.profile.avatar_url }}" alt="Photo de @{{ membership.contact.username }}"><span><strong>@{{ membership.contact.username }}</strong><small>{% if last %}{{ last.body|truncatechars:36 }}{% else %}Nouvelle discussion{% endif %}</small></span><time>{% if last %}{{ last.created_at|naturaltime }}{% endif %}</time></a>{% endwith %}{% empty %}<div class="chat-empty"><span>◌</span><h2>Aucune discussion</h2><p>Recherchez un membre pour commencer un échange privé.</p></div>{% endfor %}</div>
+    </aside>
+    <section class="chat-thread" aria-live="polite">
+      {% if active_conversation and active_contact %}
+      <header class="chat-thread-head"><a class="avatar avatar-md" href="{% url 'profile_user' active_contact.username %}"><img src="{{ active_contact.profile.avatar_url }}" alt=""></a><div><strong>@{{ active_contact.username }}</strong><small><i class="online-dot"></i> Disponible dans Brigi+ Chat</small></div><div class="chat-thread-actions"><button type="button" aria-label="Rechercher dans la conversation">⌕</button><button type="button" aria-label="Plus d'options">•••</button></div></header>
+      <div class="chat-messages" data-chat-messages>{% for message in active_messages %}<article class="chat-message {% if message.sender_id == request.user.pk %}mine{% endif %}" data-message-id="{{ message.pk }}"><div class="chat-bubble">{% if message.body %}<p>{{ message.body|linebreaksbr }}</p>{% endif %}{% if message.attachment %}<a class="chat-attachment" href="{{ message.attachment.url }}" target="_blank">▣ Ouvrir la pièce jointe</a>{% endif %}<time>{{ message.created_at|date:'H:i' }}{% if message.sender_id == request.user.pk %} · ✓✓{% endif %}</time></div></article>{% endfor %}</div>
+      <form class="chat-composer" data-message-form method="post" enctype="multipart/form-data" action="{% url 'send_message' active_conversation.pk %}">{% csrf_token %}<label class="chat-attach" title="Joindre un fichier">＋{{ message_form.attachment }}</label>{{ message_form.body }}<button type="button" class="chat-emoji" aria-label="Ajouter une réaction">☺</button><button class="chat-send" type="submit" aria-label="Envoyer">↑</button></form>
+      {% else %}<div class="chat-no-selection"><span>◌</span><h2>Choisissez une discussion</h2><p>Depuis le fil, un profil ou la recherche, ouvrez un échange privé.</p><a class="button button-primary" href="?q=">Rechercher un membre</a></div>{% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

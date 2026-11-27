@@ -6,7 +6,7 @@ from django.urls import reverse
 from PIL import Image
 from io import BytesIO
 
-from .models import Comment, Like, Post
+from .models import Comment, Conversation, Follow, Like, Message, Post
 
 User = get_user_model()
 
@@ -19,6 +19,10 @@ class BrigiChatTests(TestCase):
 
     def test_private_feed_redirects_to_login(self):
         response = self.client.get(reverse("feed"))
+        self.assertRedirects(response, f"{reverse('login')}?next={reverse('feed')}")
+
+    def test_v0_entrypoint_redirects_to_real_application(self):
+        response = self.client.get(reverse("design_v0"))
         self.assertRedirects(response, f"{reverse('login')}?next={reverse('feed')}")
 
     def test_empty_publication_is_rejected(self):
@@ -72,3 +76,63 @@ class BrigiChatTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.user.refresh_from_db()
         self.assertTrue(self.user.profile.avatar.name)
+
+    def test_article_accepts_small_png_illustration(self):
+        """Un article peut associer une image d'illustration valide."""
+        self.client.force_login(self.user)
+        image_buffer = BytesIO()
+        Image.new("RGB", (40, 30), "#10232a").save(image_buffer, format="PNG")
+        image_buffer.seek(0)
+        upload = SimpleUploadedFile("illustration.png", image_buffer.read(), content_type="image/png")
+        response = self.client.post(reverse("post_create"), {"content": "Un article illustré.", "illustration": upload})
+        self.assertEqual(response.status_code, 302)
+        article = Post.objects.get(content="Un article illustré.")
+        self.assertTrue(article.illustration.name.startswith("posts/"))
+
+    def test_private_conversation_can_send_and_poll_message(self):
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("conversation_with_user", args=[self.other.username]))
+        self.assertEqual(response.status_code, 200)
+        conversation = Conversation.objects.get()
+        sent = self.client.post(reverse("send_message", args=[conversation.pk]), {"body": "Bonjour en direct."}, HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+        self.assertEqual(sent.status_code, 200)
+        self.assertEqual(Message.objects.get().body, "Bonjour en direct.")
+        polled = self.client.get(reverse("conversation_messages", args=[conversation.pk]) + "?after=0")
+        self.assertEqual(polled.status_code, 200)
+        self.assertEqual(polled.json()["messages"][0]["body"], "Bonjour en direct.")
+
+    def test_conversation_list_displays_other_participant(self):
+        self.client.force_login(self.user)
+        self.client.get(reverse("conversation_with_user", args=[self.other.username]))
+        response = self.client.get(reverse("conversations"))
+        self.assertContains(response, "@bob")
+        self.assertEqual(response.context["memberships"][0].contact, self.other)
+
+    def test_private_conversation_is_forbidden_to_non_participant(self):
+        self.client.force_login(self.user)
+        self.client.get(reverse("conversation_with_user", args=[self.other.username]))
+        conversation = Conversation.objects.get()
+        outsider = User.objects.create_user(username="charlie", email="charlie@test.fr", password="MotDePasse!2026")
+        self.client.force_login(outsider)
+        response = self.client.post(reverse("send_message", args=[conversation.pk]), {"body": "Intrusion"})
+        self.assertEqual(response.status_code, 404)
+
+    def test_member_can_follow_and_unfollow_account(self):
+        self.client.force_login(self.user)
+        follow_url = reverse("toggle_follow", args=[self.other.username])
+        response = self.client.post(follow_url, HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+        self.assertEqual(response.json()["following"], True)
+        self.assertTrue(Follow.objects.filter(follower=self.user, following=self.other).exists())
+        response = self.client.post(follow_url, HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+        self.assertEqual(response.json()["following"], False)
+        self.assertFalse(Follow.objects.exists())
+
+    def test_following_feed_only_contains_followed_accounts_and_self(self):
+        Follow.objects.create(follower=self.user, following=self.other)
+        Post.objects.create(author=self.other, content="Publication suivie")
+        outsider = User.objects.create_user(username="charlie", email="charlie@test.fr", password="MotDePasse!2026")
+        Post.objects.create(author=outsider, content="Publication non suivie")
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("feed") + "?scope=following")
+        self.assertContains(response, "Publication suivie")
+        self.assertNotContains(response, "Publication non suivie")

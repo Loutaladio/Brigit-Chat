@@ -4,7 +4,7 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm
 
-from .models import Comment, Post, Profile
+from .models import Comment, Message, Post, Profile
 
 User = get_user_model()
 
@@ -54,19 +54,36 @@ class RegisterForm(forms.ModelForm):
 
 
 class PostForm(forms.ModelForm):
-    """Publication textuelle non vide."""
+    """Article avec texte obligatoire et image d'illustration facultative."""
 
     class Meta:
         model = Post
-        fields = ("content",)
-        labels = {"content": "Votre publication"}
-        widgets = {"content": forms.Textarea(attrs={"rows": 4, "placeholder": "Partagez ce qui vous fait avancer…"})}
+        fields = ("content", "illustration")
+        labels = {"content": "Votre publication", "illustration": "Image d'illustration"}
+        widgets = {"content": forms.Textarea(attrs={"rows": 4, "placeholder": "Partagez ce qui vous fait avancer…"}), "illustration": forms.ClearableFileInput(attrs={"accept": "image/jpeg,image/png"})}
 
     def clean_content(self):
         content = self.cleaned_data.get("content", "").strip()
         if not content:
             raise forms.ValidationError("Une publication ne peut pas être vide.")
         return content
+
+    def clean_illustration(self):
+        """Accepte uniquement une image réelle JPG/PNG jusqu'à 5 Mo."""
+        illustration = self.cleaned_data.get("illustration")
+        if not illustration:
+            return illustration
+        if illustration.size > 5 * 1024 * 1024:
+            raise forms.ValidationError("L'image d'illustration ne doit pas dépasser 5 Mo.")
+        if illustration.content_type not in {"image/jpeg", "image/png"}:
+            raise forms.ValidationError("L'illustration doit être au format JPG ou PNG.")
+        try:
+            image = Image.open(illustration)
+            image.verify()
+        except (UnidentifiedImageError, OSError) as exc:
+            raise forms.ValidationError("Le fichier envoyé n'est pas une image valide.") from exc
+        illustration.seek(0)
+        return illustration
 
 
 class CommentForm(forms.ModelForm):
@@ -109,3 +126,25 @@ class ProfileForm(forms.ModelForm):
             raise forms.ValidationError("Le fichier envoyé n'est pas une image valide.") from exc
         avatar.seek(0)
         return avatar
+
+
+class MessageForm(forms.ModelForm):
+    """Message privé texte ou fichier, avec taille d'upload contrôlée."""
+
+    class Meta:
+        model = Message
+        fields = ("body", "attachment")
+        labels = {"body": "Message", "attachment": "Pièce jointe"}
+        widgets = {
+            "body": forms.TextInput(attrs={"placeholder": "Écrire un message…", "autocomplete": "off"}),
+            "attachment": forms.ClearableFileInput(attrs={"accept": "image/*,video/*,audio/*,.pdf,.doc,.docx,.zip"}),
+        }
+
+    def clean_attachment(self):
+        attachment = self.cleaned_data.get("attachment")
+        if attachment and attachment.size > 10 * 1024 * 1024:
+            raise forms.ValidationError("La pièce jointe ne doit pas dépasser 10 Mo.")
+        return attachment
+
+    def clean_body(self):
+        return self.cleaned_data.get("body", "").strip()

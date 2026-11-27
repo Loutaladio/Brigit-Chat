@@ -11,7 +11,7 @@ import django
 django.setup()
 
 from django.contrib.auth import get_user_model
-from social.models import Like, Post
+from social.models import Conversation, ConversationMember, Like, Message, Post
 
 User = get_user_model()
 
@@ -47,8 +47,21 @@ post.comments.all().delete()
 for user in [avenir, *seed_likers]:
     Like.objects.get_or_create(user=user, post=post)
 
+# Une conversation prête à tester depuis le compte demo.
+conversation = Conversation.objects.filter(participants=demo).filter(participants=avenir).distinct().first()
+if not conversation:
+    conversation = Conversation.objects.create()
+    ConversationMember.objects.bulk_create([
+        ConversationMember(conversation=conversation, user=demo),
+        ConversationMember(conversation=conversation, user=avenir),
+    ])
+if not conversation.messages.exists():
+    Message.objects.create(conversation=conversation, sender=avenir, body="Bienvenue dans les discussions privées de Brigi+ Chat.")
+    Message.objects.create(conversation=conversation, sender=demo, body="Merci, je peux maintenant répondre sans recharger la page.")
+
 print("Données de démonstration prêtes.")
 print("Admin    : admin / Admin@Brigi2026!")
 print("Utilisateur 1 : demo / Demo@Brigi2026!")
 print("Utilisateur 2 : avenir / Avenir@Brigi2026!")
 print(f"Publication de démonstration : #{post.pk} avec {post.likes.count()} likes")
+print(f"Discussion de démonstration : #{conversation.pk} entre @demo et @avenir")

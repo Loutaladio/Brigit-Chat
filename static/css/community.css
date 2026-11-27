@@ -1,0 +1,21 @@
+/* Brigi+ Chat — annuaire des membres (jetons hérités de app.css). */
+.community-page { display: grid; gap: 26px; }
+.community-search { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--line-cool); border-radius: var(--radius-md); background: rgba(255,255,255,.03); }
+.community-search span { color: var(--cyan-bright); }
+.community-search input { flex: 1; min-height: 40px; border: 0; outline: 0; color: var(--text-main); background: transparent; }
+.community-search input::placeholder { color: var(--text-muted); }
+.community-search button { min-height: 38px; padding: 0 16px; border: 0; border-radius: 11px; color: #03141b; background: var(--cyan-bright); font-size: 12px; font-weight: 700; }
+.member-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+.member-card { display: flex; flex-direction: column; justify-content: space-between; padding: 20px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); transition: border-color .2s var(--ease), transform .2s var(--ease); }
+.member-card:hover { border-color: rgba(87,217,224,.4); transform: translateY(-3px); }
+.member-card-main { display: grid; gap: 6px; justify-items: start; }
+.member-card-main h2 { margin: 8px 0 0; font-family: "Space Grotesk", sans-serif; font-size: 17px; }
+.member-card-main p { margin: 0; color: var(--text-muted); font-size: 12px; line-height: 1.6; }
+.member-card-main small { color: var(--champagne); font-size: 10px; letter-spacing: .04em; }
+.member-status { width: 8px; height: 8px; margin-top: -14px; margin-left: 52px; border-radius: 50%; background: #62e7a9; box-shadow: 0 0 10px #62e7a9; }
+.member-card-actions { display: flex; gap: 8px; margin-top: 18px; }
+.member-card-actions form { margin: 0; }
+.member-card-actions .button { width: 100%; }
+.empty-state { grid-column: 1 / -1; padding: 48px 24px; text-align: center; border: 1px dashed var(--line-cool); border-radius: var(--radius-lg); color: var(--text-muted); }
+.empty-state h2 { margin: 10px 0 4px; color: var(--text-main); font-family: "Space Grotesk", sans-serif; font-size: 18px; }
+@media (max-width: 640px) { .member-grid { grid-template-columns: 1fr; } }

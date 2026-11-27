@@ -12,6 +12,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <link rel="stylesheet" href="{% static 'css/article-media.css' %}">
+  <link rel="stylesheet" href="{% static 'css/chat.css' %}">
+  <link rel="stylesheet" href="{% static 'css/community.css' %}">
   <title>{% block title %}{{ brand_name }}{% endblock %}</title>
 </head>
 <body class="{% block body_class %}{% endblock %}">
@@ -30,6 +33,8 @@
       </div>
       <nav class="main-nav">
         <a href="{% url 'feed' %}" class="nav-item {% if request.resolver_match.url_name == 'feed' %}active{% endif %}"><span class="nav-icon">⌂</span><span>Fil d'actualité</span></a>
+        <a href="{% url 'conversations' %}" class="nav-item {% if 'conversation' in request.resolver_match.url_name or request.resolver_match.url_name == 'conversations' %}active{% endif %}"><span class="nav-icon">◌</span><span>Discussions</span></a>
+        <a href="{% url 'community' %}" class="nav-item {% if request.resolver_match.url_name == 'community' %}active{% endif %}"><span class="nav-icon">◎</span><span>Communauté</span></a>
         <a href="{% url 'post_create' %}" class="nav-item {% if request.resolver_match.url_name == 'post_create' %}active{% endif %}"><span class="nav-icon">＋</span><span>Nouvelle publication</span></a>
         <a href="{% url 'profile' %}" class="nav-item {% if request.resolver_match.url_name == 'profile' %}active{% endif %}"><span class="nav-icon">◯</span><span>Mon profil</span></a>
         <a href="{% url 'profile_edit' %}" class="nav-item {% if request.resolver_match.url_name == 'profile_edit' %}active{% endif %}"><span class="nav-icon">✦</span><span>Personnaliser</span></a>
@@ -44,7 +49,7 @@
     <main class="main-content">{% include 'partials/messages.html' %}{% block content %}{% endblock %}</main>
     <nav class="bottom-nav" aria-label="Navigation mobile">
       <a href="{% url 'feed' %}" class="bottom-item {% if request.resolver_match.url_name == 'feed' %}active{% endif %}"><span>⌂</span><small>Accueil</small></a>
-      <a href="{% url 'profile' %}" class="bottom-item {% if request.resolver_match.url_name == 'profile' %}active{% endif %}"><span>◯</span><small>Profil</small></a>
+      <a href="{% url 'conversations' %}" class="bottom-item {% if request.resolver_match.url_name == 'conversations' %}active{% endif %}"><span>◌</span><small>Discussions</small></a>
       <a href="{% url 'post_create' %}" class="bottom-create" aria-label="Créer une publication">＋</a>
       <a href="{% url 'feed' %}#tendances" class="bottom-item"><span>✦</span><small>Tendances</small></a>
       <form method="post" action="{% url 'logout' %}" class="bottom-logout">{% csrf_token %}<button class="bottom-item" type="submit"><span>↗</span><small>Quitter</small></button></form>
@@ -55,5 +60,6 @@
     {% block public_content %}{% endblock %}
   {% endif %}
   <script src="{% static 'js/app.js' %}"></script>
+  {% if user.is_authenticated %}<script src="{% static 'js/chat.js' %}"></script>{% endif %}
 </body>
 </html>
