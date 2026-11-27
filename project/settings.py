@@ -101,6 +101,48 @@ STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
+# En production, les médias sont conservés durablement sur Cloudinary lorsque
+# les variables Cloudinary sont présentes. En local, Django continue d'utiliser
+# le dossier media/ afin que le projet fonctionne sans compte externe.
+CLOUDINARY_CONFIGURED = bool(
+    os.getenv("CLOUDINARY_URL")
+    or all(
+        os.getenv(variable)
+        for variable in (
+            "CLOUDINARY_CLOUD_NAME",
+            "CLOUDINARY_API_KEY",
+            "CLOUDINARY_API_SECRET",
+        )
+    )
+)
+if CLOUDINARY_CONFIGURED:
+    INSTALLED_APPS += ["cloudinary_storage", "cloudinary"]
+    STORAGES = {
+        "default": {
+            "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage",
+        },
+        "staticfiles": {
+            "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        },
+    }
+    if not os.getenv("CLOUDINARY_URL"):
+        CLOUDINARY_STORAGE = {
+            "CLOUD_NAME": os.getenv("CLOUDINARY_CLOUD_NAME"),
+            "API_KEY": os.getenv("CLOUDINARY_API_KEY"),
+            "API_SECRET": os.getenv("CLOUDINARY_API_SECRET"),
+            "SECURE": True,
+            "MEDIA_TAG": "brigit-chat-media",
+        }
+else:
+    STORAGES = {
+        "default": {
+            "BACKEND": "django.core.files.storage.FileSystemStorage",
+        },
+        "staticfiles": {
+            "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        },
+    }
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "feed"
