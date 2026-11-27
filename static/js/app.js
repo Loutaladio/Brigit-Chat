@@ -7,6 +7,30 @@
     window.addEventListener("load", () => navigator.serviceWorker.register("/static/service-worker.js").catch(() => {}));
   }
 
+  // Installation PWA : le bouton reste visible pour donner le réflexe
+  // d'installation et affiche une procédure adaptée si le navigateur ne
+  // fournit pas la fenêtre d'installation automatique.
+  let deferredInstallPrompt = null;
+  const installButtons = document.querySelectorAll("[data-install-app]");
+  const installHelp = document.querySelector("[data-install-help]");
+  const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  if (isStandalone) installButtons.forEach((button) => { button.hidden = true; });
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+  });
+  installButtons.forEach((button) => button.addEventListener("click", async () => {
+    if (!deferredInstallPrompt) {
+      if (installHelp) installHelp.hidden = false;
+      return;
+    }
+    deferredInstallPrompt.prompt();
+    const choice = await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    if (choice.outcome === "accepted") button.hidden = true;
+  }));
+  window.addEventListener("appinstalled", () => installButtons.forEach((button) => { button.hidden = true; }));
+
   // Ferme automatiquement les messages temporaires.
   document.querySelectorAll(".toast").forEach((toast) => setTimeout(() => toast.classList.add("toast-hide"), 5000));
 
